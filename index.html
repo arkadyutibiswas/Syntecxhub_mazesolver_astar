@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Maze Solver — A* Search | Arkadyuti Biswas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a12;
+    --surface: #111120;
+    --card: #16162a;
+    --border: rgba(130,120,255,0.15);
+    --accent: #7c6fff;
+    --accent2: #a78bfa;
+    --accent3: #38bdf8;
+    --green: #4ade80;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --orange: #fb923c;
+    --text: #e8e8f8;
+    --muted: #8888aa;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND MESH ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 10% 20%, rgba(124,111,255,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 90% 80%, rgba(56,189,248,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(167,139,250,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    padding: 1.4rem 2.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,18,0.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo-area {
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+
+  /* SyntecxHub SVG Logo */
+  .logo-svg { width: 38px; height: 38px; flex-shrink: 0; }
+
+  .brand-text {
+    display: flex; flex-direction: column; line-height: 1;
+  }
+  .brand-name {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    background: linear-gradient(135deg, #7c6fff, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand-tagline {
+    font-size: 0.55rem;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .header-right {
+    display: flex; align-items: center; gap: 1.5rem;
+  }
+  .author-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(124,111,255,0.07);
+  }
+  .author-badge span { color: var(--accent2); }
+
+  .project-tag {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--accent3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative; z-index: 5;
+    padding: 3rem 2.5rem 2rem;
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  .hero-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  .hero-title {
+    font-family: var(--font-head);
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .hero-title .highlight {
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-sub {
+    font-size: 0.92rem;
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 55ch;
+    line-height: 1.6;
+    margin-top: 0.25rem;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    position: relative; z-index: 5;
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 1.5rem;
+    padding: 0 2.5rem 3rem;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* ── PANEL CARD ── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(124,111,255,0.05);
+  }
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-title span { color: var(--accent2); }
+
+  .dot-row { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: var(--red); }
+  .dot.y { background: var(--yellow); }
+  .dot.g { background: var(--green); }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; gap: 0.75rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tool-group {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.35rem 0.6rem;
+  }
+  .tool-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  select, input[type=range] {
+    background: transparent;
+    border: none; outline: none;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+  select option { background: #1a1a30; }
+
+  input[type=range] {
+    width: 80px;
+    accent-color: var(--accent);
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    border: none; outline: none; cursor: pointer;
+    border-radius: 8px;
+    padding: 0.45rem 1rem;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #5b4de0);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(124,111,255,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 28px rgba(124,111,255,0.5); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+
+  .btn-danger {
+    background: rgba(248,113,113,0.1);
+    color: var(--red);
+    border: 1px solid rgba(248,113,113,0.25);
+  }
+  .btn-danger:hover { background: rgba(248,113,113,0.2); }
+
+  /* Mode pills */
+  .mode-pills {
+    display: flex; gap: 4px;
+  }
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    color: var(--muted);
+    background: transparent;
+    transition: all 0.15s;
+  }
+  .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pill:hover:not(.active) { color: var(--text); border-color: rgba(130,120,255,0.35); }
+
+  /* ── CANVAS WRAPPER ── */
+  .canvas-wrap {
+    padding: 1.25rem;
+    display: flex; justify-content: center; align-items: flex-start;
+  }
+  canvas {
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    cursor: crosshair;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  /* Stats */
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 1rem 1.25rem;
+  }
+  .stat-cell {
+    background: var(--card);
+    padding: 0.9rem 0.75rem;
+    display: flex; flex-direction: column; gap: 0.2rem;
+  }
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent2);
+    line-height: 1;
+  }
+  .stat-key {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Log */
+  .log-body {
+    padding: 0.75rem 1.25rem;
+    display: flex; flex-direction: column; gap: 0.4rem;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .log-body::-webkit-scrollbar { width: 4px; }
+  .log-body::-webkit-scrollbar-track { background: transparent; }
+  .log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-entry {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    display: flex; gap: 0.5rem;
+    align-items: flex-start;
+    line-height: 1.4;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .log-entry .ts { color: rgba(130,120,255,0.5); flex-shrink: 0; }
+  .log-entry.success { color: var(--green); }
+  .log-entry.error { color: var(--red); }
+  .log-entry.info { color: var(--accent3); }
+  .log-entry.warn { color: var(--yellow); }
+
+  /* Heuristic info */
+  .info-body {
+    padding: 0.75rem 1.25rem 1rem;
+    display: flex; flex-direction: column; gap: 0.65rem;
+  }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .info-key {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .info-val {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text);
+  }
+  .info-formula {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--accent);
+    background: rgba(124,111,255,0.1);
+    border: 1px solid rgba(124,111,255,0.2);
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    line-height: 1.6;
+  }
+
+  /* Status bar */
+  .status-bar {
+    position: relative; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.6rem 2.5rem;
+    background: rgba(10,10,18,0.9);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .status-left {
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+  .status-dot.running { background: var(--yellow); animation: pulse 0.8s infinite; }
+  .status-dot.done { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .status-text {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+  .status-right {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: rgba(130,120,255,0.4);
+    letter-spacing: 0.06em;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+    margin: 0 1.25rem 0.5rem;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 1px;
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; flex-wrap: wrap; }
+    .sidebar .panel { flex: 1 1 240px; }
+  }
+  @media (max-width: 600px) {
+    header { padding: 1rem; }
+    .hero { padding: 1.5rem 1rem 1rem; }
+    .main { padding: 0 1rem 2rem; }
+    .status-bar { padding: 0.6rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-area">
+    <!-- SyntecxHub S logo replicated as SVG -->
+    <svg class="logo-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#7c6fff"/>
+          <stop offset="1" stop-color="#38bdf8"/>
+        </linearGradient>
+        <linearGradient id="lg2" x1="80" y1="0" x2="0" y2="80" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#a78bfa"/>
+          <stop offset="1" stop-color="#7c6fff"/>
+        </linearGradient>
+      </defs>
+      <!-- Outer ring arc -->
+      <path d="M40 8 C22 8 8 22 8 40 C8 52 14 63 24 70" stroke="url(#lg1)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M40 72 C58 72 72 58 72 40 C72 28 66 17 56 10" stroke="url(#lg2)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <!-- S shape -->
+      <path d="M52 26 C52 20 46 16 40 16 C34 16 28 20 28 27 C28 34 34 37 40 39 C46 41 52 44 52 51 C52 58 46 64 40 64 C34 64 28 60 28 54"
+            stroke="url(#lg1)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+    </svg>
+    <div class="brand-text">
+      <div class="brand-name">SYNTECXHUB</div>
+      <div class="brand-tagline">Create · Think · Solve</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="project-tag">Project — 01</span>
+    <span class="author-badge">by <span>Arkadyuti Biswas</span></span>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">// Pathfinding Algorithm · A* Search</div>
+  <h1 class="hero-title">Maze Solver &nbsp;<span class="highlight">A* Search</span></h1>
+  <p class="hero-sub">
+    Draw walls, set start &amp; goal, then watch A* navigate the shortest path — live, step by step.
+    Toggle between Manhattan and Euclidean heuristics to see how the frontier changes.
+  </p>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT: Maze Panel -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title"><span>maze</span>.grid</span>
+      <div class="dot-row">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <!-- Draw mode -->
+      <div class="tool-group">
+        <span class="tool-label">Mode</span>
+        <div class="mode-pills">
+          <button class="pill active" data-mode="wall" onclick="setMode('wall')">Wall</button>
+          <button class="pill" data-mode="start" onclick="setMode('start')">Start</button>
+          <button class="pill" data-mode="goal" onclick="setMode('goal')">Goal</button>
+          <button class="pill" data-mode="erase" onclick="setMode('erase')">Erase</button>
+        </div>
+      </div>
+
+      <!-- Heuristic -->
+      <div class="tool-group">
+        <span class="tool-label">Heuristic</span>
+        <select id="heuristic" onchange="updateInfo()">
+          <option value="manhattan">Manhattan</option>
+          <option value="euclidean">Euclidean</option>
+          <option value="chebyshev">Chebyshev</option>
+        </select>
+      </div>
+
+      <!-- Speed -->
+      <div class="tool-group">
+        <span class="tool-label">Speed</span>
+        <input type="range" id="speed" min="1" max="10" value="5"/>
+      </div>
+
+      <!-- Diagonals -->
+      <div class="tool-group">
+        <span class="tool-label">Diagonal</span>
+        <input type="checkbox" id="diag" style="accent-color:var(--accent);cursor:pointer;"/>
+      </div>
+
+      <button class="btn btn-primary" onclick="runAStar()">▶ Solve</button>
+      <button class="btn btn-ghost" onclick="clearPath()">↺ Clear Path</button>
+      <button class="btn btn-ghost" onclick="generateMaze()">⚡ Random Maze</button>
+      <button class="btn btn-danger" onclick="resetAll()">✕ Reset</button>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="mazeCanvas"></canvas>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#1e1e35;border:1px solid rgba(255,255,255,0.1)"></div> Empty</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#2a2a50"></div> Wall</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> Start</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div> Goal</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(56,189,248,0.35)"></div> Explored</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(167,139,250,0.5)"></div> Frontier</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div> Path</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Sidebar -->
+  <div class="sidebar">
+
+    <!-- Stats -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><span>stats</span>.runtime</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-val" id="stat-nodes">0</div><div class="stat-key">Nodes Explored</div></div>
+        <div class="stat-cell"><div class="stat-val" id="stat-path">—</div><div class="stat-key">Path Length</div></div>
+        <div class="stat-cell"><div class="stat-val" id="stat-time">—</div><div class="stat-key">Time (ms)</div></div>
+        <div class="stat-cell"><div class="stat-val" id="stat-cost">—</div><div class="stat-key">Total Cost</div></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+    </div>
+
+    <!-- Algorithm Info -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><span>algo</span>.details</span>
+      </div>
+      <div class="info-body">
+        <div class="info-row">
+          <span class="info-key">Algorithm</span><span class="info-val">A* Search</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Heuristic</span><span class="info-val" id="info-heuristic">Manhattan</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Optimality</span><span class="info-val" id="info-optimal">Guaranteed ✓</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Complexity</span><span class="info-val">O(b^d)</span>
+        </div>
+        <div class="info-formula" id="info-formula">
+          f(n) = g(n) + h(n)<br>
+          h(n) = |x₁−x₂| + |y₁−y₂|
+        </div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><span>console</span>.log</span>
+      </div>
+      <div class="log-body" id="logBox">
+        <div class="log-entry info"><span class="ts">[init]</span>Grid ready. Draw walls, then hit Solve.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-left">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-text" id="statusText">Idle — ready to solve</span>
+  </div>
+  <div class="status-right">Arkadyuti Biswas &nbsp;·&nbsp; SyntecxHub &nbsp;·&nbsp; A* Maze Solver v1.0</div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  CONFIG
+// ─────────────────────────────────────────────
+const COLS = 35, ROWS = 24;
+const CELL = 22;
+const W = COLS * CELL, H = ROWS * CELL;
+
+const canvas = document.getElementById('mazeCanvas');
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext('2d');
+
+// Cell types
+const EMPTY = 0, WALL = 1, START = 2, GOAL = 3;
+
+let grid = Array.from({length: ROWS}, () => Array(COLS).fill(EMPTY));
+let startCell = {r:1, c:1};
+let goalCell  = {r: ROWS-2, c: COLS-2};
+grid[startCell.r][startCell.c] = START;
+grid[goalCell.r][goalCell.c]   = GOAL;
+
+let mode = 'wall';
+let isMouseDown = false;
+let animRunning = false;
+let animFrame = null;
+
+// Overlay arrays for search visualization
+let explored = [], frontier = [], path = [];
+
+// ─────────────────────────────────────────────
+//  DRAWING
+// ─────────────────────────────────────────────
+const COLORS = {
+  empty:     '#1e1e35',
+  wall:      '#2a2a50',
+  wallStroke:'#3a3a65',
+  start:     '#4ade80',
+  goal:      '#f87171',
+  explored:  'rgba(56,189,248,0.22)',
+  frontier:  'rgba(167,139,250,0.45)',
+  path:      '#fbbf24',
+  grid:      'rgba(255,255,255,0.025)',
+};
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+
+  for (let r=0; r<ROWS; r++) {
+    for (let c=0; c<COLS; c++) {
+      const x = c*CELL, y = r*CELL;
+      const type = grid[r][c];
+
+      // Base fill
+      ctx.fillStyle =
+        type === WALL  ? COLORS.wall  :
+        type === START ? COLORS.start :
+        type === GOAL  ? COLORS.goal  : COLORS.empty;
+      ctx.fillRect(x,y,CELL,CELL);
+
+      // Overlay: explored
+      if (explored[r] && explored[r][c]) {
+        ctx.fillStyle = COLORS.explored;
+        ctx.fillRect(x+1,y+1,CELL-2,CELL-2);
+      }
+
+      // Overlay: frontier
+      if (frontier[r] && frontier[r][c]) {
+        ctx.fillStyle = COLORS.frontier;
+        ctx.fillRect(x+1,y+1,CELL-2,CELL-2);
+      }
+
+      // Wall texture
+      if (type === WALL) {
+        ctx.strokeStyle = COLORS.wallStroke;
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(x+0.5,y+0.5,CELL-1,CELL-1);
+      }
+
+      // Grid lines
+      ctx.strokeStyle = COLORS.grid;
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x,y,CELL,CELL);
+    }
+  }
+
+  // Path overlay
+  if (path.length > 1) {
+    ctx.beginPath();
+    ctx.strokeStyle = COLORS.path;
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 8;
+    const first = path[0];
+    ctx.moveTo(first.c*CELL+CELL/2, first.r*CELL+CELL/2);
+    for (let i=1; i<path.length; i++) {
+      ctx.lineTo(path[i].c*CELL+CELL/2, path[i].r*CELL+CELL/2);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // Special cells (start/goal on top)
+  drawSpecial(startCell, '#4ade80', '▶');
+  drawSpecial(goalCell,  '#f87171', '✦');
+}
+
+function drawSpecial(cell, color, sym) {
+  const x = cell.c*CELL, y = cell.r*CELL;
+  ctx.fillStyle = color + '22';
+  ctx.fillRect(x,y,CELL,CELL);
+
+  // Circle
+  ctx.beginPath();
+  ctx.arc(x+CELL/2, y+CELL/2, CELL/2-3, 0, Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Symbol
+  ctx.fillStyle = '#0a0a12';
+  ctx.font = `bold ${CELL*0.52}px Syne, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(sym, x+CELL/2, y+CELL/2+1);
+}
+
+draw();
+
+// ─────────────────────────────────────────────
+//  MOUSE
+// ─────────────────────────────────────────────
+canvas.addEventListener('mousedown', e => { isMouseDown=true; handleCell(e); });
+canvas.addEventListener('mousemove', e => { if(isMouseDown) handleCell(e); });
+canvas.addEventListener('mouseup',   () => isMouseDown=false);
+canvas.addEventListener('mouseleave',() => isMouseDown=false);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); isMouseDown=true; handleCell(e.touches[0]); }, {passive:false});
+canvas.addEventListener('touchmove',  e => { e.preventDefault(); if(isMouseDown) handleCell(e.touches[0]); }, {passive:false});
+canvas.addEventListener('touchend',   () => isMouseDown=false);
+
+function handleCell(e) {
+  if(animRunning) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const c = Math.floor((e.clientX - rect.left) * scaleX / CELL);
+  const r = Math.floor((e.clientY - rect.top)  * scaleY / CELL);
+  if(r<0||r>=ROWS||c<0||c>=COLS) return;
+
+  if(mode==='start') {
+    grid[startCell.r][startCell.c] = EMPTY;
+    startCell = {r,c};
+    grid[r][c] = START;
+  } else if(mode==='goal') {
+    grid[goalCell.r][goalCell.c] = EMPTY;
+    goalCell = {r,c};
+    grid[r][c] = GOAL;
+  } else if(mode==='wall') {
+    if(grid[r][c]===EMPTY) grid[r][c]=WALL;
+  } else if(mode==='erase') {
+    if(grid[r][c]===WALL) grid[r][c]=EMPTY;
+  }
+  clearViz(); draw();
+}
+
+// ─────────────────────────────────────────────
+//  MODE
+// ─────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.mode===m);
+  });
+}
+
+// ─────────────────────────────────────────────
+//  HEURISTICS
+// ─────────────────────────────────────────────
+function heuristic(a, b) {
+  const h = document.getElementById('heuristic').value;
+  const dr = Math.abs(a.r-b.r), dc = Math.abs(a.c-b.c);
+  if(h==='manhattan')  return dr+dc;
+  if(h==='euclidean')  return Math.sqrt(dr*dr+dc*dc);
+  if(h==='chebyshev')  return Math.max(dr,dc);
+  return dr+dc;
+}
+
+// ─────────────────────────────────────────────
+//  A* ALGORITHM
+// ─────────────────────────────────────────────
+class MinHeap {
+  constructor() { this.data=[]; }
+  push(item) {
+    this.data.push(item);
+    this._bubbleUp(this.data.length-1);
+  }
+  pop() {
+    const top=this.data[0];
+    const last=this.data.pop();
+    if(this.data.length>0){ this.data[0]=last; this._sinkDown(0); }
+    return top;
+  }
+  _bubbleUp(i) {
+    while(i>0){
+      const p=(i-1)>>1;
+      if(this.data[p].f<=this.data[i].f) break;
+      [this.data[p],this.data[i]]=[this.data[i],this.data[p]]; i=p;
+    }
+  }
+  _sinkDown(i) {
+    const n=this.data.length;
+    while(true){
+      let s=i,l=2*i+1,r=2*i+2;
+      if(l<n&&this.data[l].f<this.data[s].f) s=l;
+      if(r<n&&this.data[r].f<this.data[s].f) s=r;
+      if(s===i) break;
+      [this.data[s],this.data[i]]=[this.data[i],this.data[s]]; i=s;
+    }
+  }
+  get size(){ return this.data.length; }
+}
+
+function getNeighbors(r, c) {
+  const diag = document.getElementById('diag').checked;
+  const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  if(diag) dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+  const res=[];
+  for(const [dr,dc] of dirs){
+    const nr=r+dr, nc=c+dc;
+    if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&grid[nr][nc]!==WALL)
+      res.push({r:nr,c:nc, cost:Math.abs(dr)+Math.abs(dc)>1?1.414:1});
+  }
+  return res;
+}
+
+async function runAStar() {
+  if(animRunning) return;
+  clearViz(); draw();
+
+  const diag = document.getElementById('diag').checked;
+  const hName = document.getElementById('heuristic').value;
+  const speed = parseInt(document.getElementById('speed').value);
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+  const stepDelay = Math.max(1, 60 - speed*5);
+
+  log('info', `Starting A* · Heuristic: ${hName} · Diagonal: ${diag}`);
+  setStatus('running', 'Running A* …');
+
+  const t0 = performance.now();
+  const openHeap = new MinHeap();
+  const gScore = Array.from({length:ROWS}, ()=>Array(COLS).fill(Infinity));
+  const fScore = Array.from({length:ROWS}, ()=>Array(COLS).fill(Infinity));
+  const cameFrom = Array.from({length:ROWS}, ()=>Array(COLS).fill(null));
+  const closedSet = Array.from({length:ROWS}, ()=>Array(COLS).fill(false));
+
+  explored = Array.from({length:ROWS}, ()=>Array(COLS).fill(false));
+  frontier = Array.from({length:ROWS}, ()=>Array(COLS).fill(false));
+  path = [];
+
+  const {r:sr, c:sc} = startCell;
+  const {r:gr, c:gc} = goalCell;
+
+  gScore[sr][sc] = 0;
+  fScore[sr][sc] = heuristic(startCell, goalCell);
+  openHeap.push({r:sr, c:sc, f:fScore[sr][sc]});
+  frontier[sr][sc] = true;
+
+  animRunning = true;
+  let nodesExplored = 0;
+  let frameCount = 0;
+
+  while(openHeap.size > 0) {
+    const {r, c} = openHeap.pop();
+    if(closedSet[r][c]) continue;
+    closedSet[r][c]=true;
+    frontier[r][c]=false;
+    explored[r][c]=true;
+    nodesExplored++;
+
+    document.getElementById('stat-nodes').textContent = nodesExplored;
+    frameCount++;
+    if(frameCount % 3 === 0) { draw(); await delay(stepDelay); }
+
+    if(r===gr && c===gc) {
+      // Reconstruct path
+      let cur={r,c};
+      while(cur){ path.unshift(cur); cur=cameFrom[cur.r][cur.c]; }
+      const elapsed = (performance.now()-t0).toFixed(1);
+      document.getElementById('stat-path').textContent = path.length;
+      document.getElementById('stat-time').textContent = elapsed+'ms';
+      document.getElementById('stat-cost').textContent = gScore[gr][gc].toFixed(2);
+      document.getElementById('progressBar').style.width='100%';
+      draw();
+      log('success', `Path found! Length: ${path.length}, Cost: ${gScore[gr][gc].toFixed(2)}, Time: ${elapsed}ms`);
+      setStatus('done', `Done — path length ${path.length}`);
+      animRunning=false; return;
+    }
+
+    const neighbors = getNeighbors(r, c);
+    for(const nb of neighbors){
+      if(closedSet[nb.r][nb.c]) continue;
+      const tentG = gScore[r][c] + nb.cost;
+      if(tentG < gScore[nb.r][nb.c]) {
+        cameFrom[nb.r][nb.c] = {r, c};
+        gScore[nb.r][nb.c] = tentG;
+        fScore[nb.r][nb.c] = tentG + heuristic(nb, goalCell);
+        openHeap.push({r:nb.r, c:nb.c, f:fScore[nb.r][nb.c]});
+        frontier[nb.r][nb.c]=true;
+      }
+    }
+
+    // Progress estimate
+    const progress = Math.min(99, (nodesExplored/(ROWS*COLS))*100);
+    document.getElementById('progressBar').style.width=progress+'%';
+  }
+
+  const elapsed=(performance.now()-t0).toFixed(1);
+  document.getElementById('stat-time').textContent=elapsed+'ms';
+  log('error', `No path found! Goal is unreachable. (${elapsed}ms)`);
+  setStatus('error', 'No path — goal unreachable');
+  animRunning=false;
+}
+
+// ─────────────────────────────────────────────
+//  UTILITIES
+// ─────────────────────────────────────────────
+function clearViz() {
+  explored=[]; frontier=[]; path=[];
+  document.getElementById('stat-nodes').textContent='0';
+  document.getElementById('stat-path').textContent='—';
+  document.getElementById('stat-time').textContent='—';
+  document.getElementById('stat-cost').textContent='—';
+  document.getElementById('progressBar').style.width='0%';
+}
+
+function clearPath() {
+  if(animRunning) return;
+  clearViz(); draw();
+  log('info','Path cleared. Grid preserved.');
+  setStatus('idle','Idle — path cleared');
+}
+
+function resetAll() {
+  if(animRunning) return;
+  grid = Array.from({length:ROWS},()=>Array(COLS).fill(EMPTY));
+  startCell={r:1,c:1}; goalCell={r:ROWS-2,c:COLS-2};
+  grid[startCell.r][startCell.c]=START;
+  grid[goalCell.r][goalCell.c]=GOAL;
+  clearViz(); draw();
+  log('warn','Grid reset.');
+  setStatus('idle','Idle — grid reset');
+}
+
+// Recursive backtracker maze
+function generateMaze() {
+  if(animRunning) return;
+  // Fill all as walls
+  grid = Array.from({length:ROWS},()=>Array(COLS).fill(WALL));
+
+  function carve(r,c) {
+    grid[r][c]=EMPTY;
+    const dirs=[[0,2],[0,-2],[2,0],[-2,0]];
+    dirs.sort(()=>Math.random()-0.5);
+    for(const [dr,dc] of dirs){
+      const nr=r+dr,nc=c+dc;
+      if(nr>0&&nr<ROWS-1&&nc>0&&nc<COLS-1&&grid[nr][nc]===WALL){
+        grid[r+dr/2][c+dc/2]=EMPTY;
+        carve(nr,nc);
+      }
+    }
+  }
+
+  const sr=1+(Math.floor(Math.random()*(ROWS-2)/2))*2;
+  const sc=1+(Math.floor(Math.random()*(COLS-2)/2))*2;
+  carve(sr,sc);
+
+  // Place start/goal on open cells
+  const open=[];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(grid[r][c]===EMPTY) open.push({r,c});
+  startCell=open[0]; goalCell=open[open.length-1];
+  grid[startCell.r][startCell.c]=START;
+  grid[goalCell.r][goalCell.c]=GOAL;
+
+  clearViz(); draw();
+  log('info','Random maze generated via recursive backtracker.');
+  setStatus('idle','Idle — maze ready');
+}
+
+function updateInfo() {
+  const h = document.getElementById('heuristic').value;
+  const labels = {manhattan:'Manhattan',euclidean:'Euclidean',chebyshev:'Chebyshev'};
+  const formulas = {
+    manhattan:'f(n) = g(n) + h(n)\nh(n) = |x₁−x₂| + |y₁−y₂|',
+    euclidean:'f(n) = g(n) + h(n)\nh(n) = √((x₁−x₂)² + (y₁−y₂)²)',
+    chebyshev:'f(n) = g(n) + h(n)\nh(n) = max(|x₁−x₂|, |y₁−y₂|)'
+  };
+  const optimal = {manhattan:'Guaranteed ✓',euclidean:'Guaranteed ✓',chebyshev:'Guaranteed ✓'};
+  document.getElementById('info-heuristic').textContent=labels[h];
+  document.getElementById('info-formula').textContent=formulas[h];
+  document.getElementById('info-optimal').textContent=optimal[h];
+}
+
+// ─────────────────────────────────────────────
+//  LOG
+// ─────────────────────────────────────────────
+function log(type, msg) {
+  const box = document.getElementById('logBox');
+  const ts = new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const el = document.createElement('div');
+  el.className=`log-entry ${type}`;
+  el.innerHTML=`<span class="ts">[${ts}]</span>${msg}`;
+  box.appendChild(el);
+  box.scrollTop=box.scrollHeight;
+}
+
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const label = document.getElementById('statusText');
+  dot.className='status-dot '+state;
+  label.textContent=text;
+}
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter') runAStar();
+  if(e.key==='Escape') resetAll();
+  if(e.key==='r'||e.key==='R') generateMaze();
+  if(e.key==='c'||e.key==='C') clearPath();
+  if(e.key==='w'||e.key==='W') setMode('wall');
+  if(e.key==='s'||e.key==='S') setMode('start');
+  if(e.key==='g') setMode('goal');
+  if(e.key==='e'||e.key==='E') setMode('erase');
+});
+
+// Initial log
+log('info','Keyboard: Enter=Solve, R=Maze, C=Clear, W/S/G/E=Mode, Esc=Reset');
+updateInfo();
+
+// Responsive canvas
+function resizeCanvas() {
+  const wrap = document.querySelector('.canvas-wrap');
+  const maxW = wrap.clientWidth - 40;
+  const scale = Math.min(1, maxW/W);
+  canvas.style.width  = (W*scale)+'px';
+  canvas.style.height = (H*scale)+'px';
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+</script>
+</body>
+</html>
